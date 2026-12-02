@@ -142,6 +142,13 @@ def live_block_feed():
                 else:
                     display_groups.append(("single", [r]))
     
+            # Label the columns using the selected trade date's actual time zones.
+            # DST transitions differ between the US and UK.
+            date_for_label = datetime.combine(trade_date, datetime.min.time())
+            et_label = date_for_label.replace(tzinfo=ZoneInfo("America/New_York")).strftime("%Z")
+            uk_label = date_for_label.replace(tzinfo=ZoneInfo("Europe/London")).strftime("%Z")
+            time_column = f"Time ({et_label}/{uk_label})"
+
             last_section = None
             for group_type, group in display_groups:
                 if group_type == "spread":
@@ -156,7 +163,7 @@ def live_block_feed():
                 table_rows = []
                 for r in group:
                     table_rows.append({
-                        "Time (ET/BST)": f"{r['time_et']}/{r['time_bst']}",
+                        time_column: f"{r['time_et']}/{r['time_bst']}",
                         "Type": r["type"],
                         "Product": r["product"],
                         "Symbol": r["sym"],
@@ -170,7 +177,7 @@ def live_block_feed():
                     table_rows,
                     use_container_width=True,
                     hide_index=True,
-                    column_order=["Time (ET/BST)", "Type", "Product", "Symbol", "Qty", "C/P & Strike", "B/S", "Price"],
+                    column_order=[time_column, "Type", "Product", "Symbol", "Qty", "C/P & Strike", "B/S", "Price"],
                 )
     
             st.divider()
